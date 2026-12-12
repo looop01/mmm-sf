@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ja" prefix="og: https://ogp.me/ns#"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MMM — A Documentary Series. On the Road.</title>   <link rel="stylesheet" href="../assets/fonts/mmm1handjp-light.css">
+<link rel="stylesheet" href="../assets/fonts/mmm1handjp-bold.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400&amp;family=Noto+Sans+JP:wght@300;400&amp;display=swap">
+<link rel="stylesheet" href="../assets/common.css">
+<style>
+/* ───────── 1 映像の枠（写真の上に映像を重ねる。映像が再生を始めたら見せる） ───────── */
+.media{position:absolute;inset:0;background:#000}
+.media img,.media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.media video{opacity:0;transition:opacity .6s} .media video.on{opacity:1}
+
+/* ───────── 2 固定のヘッダー：トップでは、入口で映像が縮んだあとに現れる（class="show" はスクリプトが付ける） ───────── */
+.fixed .r{opacity:0;visibility:hidden;pointer-events:none}
+.fixed.show .r,body.menu-open .fixed .r{opacity:1;visibility:visible;pointer-events:auto}
+
+/* ───────── 3 入口（位置と大きさはスクリプトが決める） ───────── */
+.entry{height:230vh;position:relative}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden}
+.entry .logo{position:absolute;left:50%;transform:translateX(-50%);width:420px}
+.entry .frame{position:absolute;overflow:hidden;border-radius:var(--radius)}
+.st{position:absolute;font-size:34px;font-weight:300;line-height:1.3}
+.lead{position:absolute;font-size:16px;line-height:1.65}
+.lead p+p{margin-top:.28em}
+.lead .brand-name,.lead .brand-name+p{margin-top:.78em}
+
+/* ───────── 4 中身 ───────── */
+#films,#director{scroll-margin-top:24px}   /* ほかのページから「…#films」などで来たときの止まる位置 */
+/* 作品の並び：Films は2列、Selected Brand Films は4列（本編より小さく見せて区別する。幅 1100px 以下は2列） */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);padding:24px var(--pad) var(--section)}
+.grid.brand{grid-template-columns:repeat(4,1fr)}
+.thumb{display:block;position:relative;border-radius:var(--radius);overflow:hidden} .thumb img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.grid:not(.brand) .thumb img{object-fit:contain;background:#000}
+.grid:not(.brand) .thumb img:not(.flip){height:auto}
+/* 写真に乗せている間、作品紹介のページの場面の写真が、ぱたぱたと切り替わる（重ねておいて、1枚ずつ見せる。フェードなし） */
+.thumb .flip{position:absolute;inset:0;height:100%;opacity:0} .thumb .flip.on{opacity:1}
+.grid .no{font-size:20px;margin:18px 0 6px}                          /* Films の番号（手書き） */
+.grid h3{font-size:20px;font-weight:400;line-height:1.4}
+.grid p{font-size:14px;line-height:1.7;color:var(--mute);margin-top:8px;max-width:560px}
+.grid .award{font-size:12px;margin-top:10px}                        /* 実績（Films）、クライアントと役割（Selected Brand Films） */
+/* Selected Brand Films だけの指定：分類のラベル、ひと回り小さい文字と再生のボタン */
+.grid .cat{font-size:12px;letter-spacing:.08em;margin:18px 0 6px}   /* 分類（Tradition & Craft／Technology & Edge） */
+.grid.brand h3{font-size:18px} .grid.brand p{font-size:13px} .grid.brand .nw{white-space:normal}
+.grid.brand .play{width:40px;height:40px;right:14px;bottom:14px}
+/* 見出しと文章の2列 */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);padding:24px var(--pad) var(--section)}
+.two h2{font-size:34px;font-weight:300;line-height:1.3}
+.two p{font-size:16px;line-height:1.75;max-width:600px} .two p+p{margin-top:1.2em}
+.two .note{font-size:13px;color:var(--mute);margin-top:10px;line-height:1.8}
+
+/* ───────── 5 締めくくり（枠の位置と、中身の現れ方はスクリプトが決める） ───────── */
+.closing{height:190vh;position:relative}
+.closing .stage{color:var(--paper)}
+.closing .panel{position:absolute;overflow:hidden;background:var(--ink)}
+.closing .inner{position:absolute;width:100vw;height:100vh}   /* 枠が広がっても、中身は画面に対して動かない */
+.words{position:absolute;left:var(--pad);right:var(--pad);top:45%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center}
+.words .title{font-size:min(88px, calc((100vw - 64px) / 9.4));line-height:1.05;white-space:nowrap}   /* 幅が狭いときは、1行に収まる大きさまで小さくする */
+.words .title br{display:none}
+.words p{font-size:18px;line-height:1.7;max-width:560px;margin:44px 0 28px}
+.words .link{font-size:18px;padding-bottom:5px}
+/* 下のロゴ＋タグライン：乗せると、ロゴが消えて、同じ場所に太い手書きの「Back on the road.」が現れる（その場で入れ替わるだけ。0.3 秒）。
+   押すと、ページの最上部に戻る。指で触る端末では、ロゴのまま（押せば戻る） */
+.home{display:block;position:relative;container-type:inline-size}
+.home img,.home .back-words{transition:opacity .3s}
+.home .back-words{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:6.5cqw;line-height:1;white-space:nowrap;opacity:0}   /* 文字は、ロゴの幅に1行で収まる大きさ（幅の 6.5%。幅 340px で 約22px） */
+.home.on img{opacity:0} .home.on .back-words{opacity:1}   /* 確認用 ?back */
+@media (hover:hover){ .home:hover img{opacity:0} .home:hover .back-words{opacity:1} }
+/* 言葉の中の小さな映像（ここ1か所だけ） */
+.inline-video{display:inline-block;position:relative;height:.8em;aspect-ratio:16/9;border-radius:8px;overflow:hidden;vertical-align:-.08em;margin:0 .12em}
+.foot{position:absolute;left:var(--pad);right:var(--pad);bottom:84px;display:grid;grid-template-columns:1fr auto 1fr;column-gap:24px;align-items:end;font-size:15px;line-height:1.8}
+.foot .home{width:min(340px,36vw)} .foot img{width:100%} .foot dt{font-size:13px;opacity:.6;letter-spacing:.08em;margin-bottom:10px} .foot .right{text-align:right}
+.copy{position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:13px}
+
+/* ───────── 6 中間の幅 ───────── */
+@media (max-width:1100px){ .grid.brand{grid-template-columns:1fr 1fr} }   /* Selected Brand Films：4列では窮屈になる幅で、2列にする */
+@media (max-width:840px){ .foot{font-size:14px} .foot .home{width:max(200px,min(340px,30vw))} }   /* 締めくくりの下の3つ（Menu・ロゴ・Links）が窮屈にならないように。ロゴは最小の幅 200px を下回らない */
+
+/* ───────── 7 スマートフォン（幅 600px 以下） ───────── */
+@media (max-width:600px){
+  .entry .logo{width:260px}
+  .st{font-size:32px} .lead{font-size:16px}
+  :lang(ja) .st{font-size:clamp(21px,7.1vw,32px);line-break:strict}
+  .grid{grid-template-columns:1fr;gap:44px} .grid .no{font-size:19px;margin-top:14px}
+  .grid.brand{grid-template-columns:1fr 1fr;gap:32px 16px} .grid.brand h3{font-size:15px} .grid.brand p{font-size:12px} .grid .cat{font-size:11px;margin:12px 0 4px} .grid.brand .award{font-size:11px}
+  .grid.brand .play{width:32px;height:32px;right:8px;bottom:8px} .grid.brand .play::after{transform:scale(.8)}
+  .grid.brand .sep{display:none} .grid.brand .nw{display:block}   /* クライアントと役割は2行に分ける */
+  .two{grid-template-columns:1fr;gap:20px;padding-bottom:88px} .two h2{font-size:28px}
+  .words{top:38%} .words .title{font-size:clamp(42px,14vw,54px);line-height:1.2;white-space:normal} .words .title br{display:inline}
+  .words p{font-size:16px;margin:28px 0 22px} .words .link{font-size:16px}
+  .foot{bottom:60px;grid-template-columns:1fr 1fr;column-gap:0;row-gap:30px;font-size:14px;line-height:1.75}
+  .foot .home{width:220px;grid-column:1/3;grid-row:1;justify-self:center} .foot dl{grid-row:2} .foot dt{font-size:12px;margin-bottom:6px}
+  .copy{bottom:22px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce), (max-height:570px), (max-width:600px) and (max-height:820px), (max-width:360px) and (max-height:900px) {
+  .entry,.closing{height:auto}
+  .stage{position:relative;height:auto;overflow:visible}
+  .entry .stage{display:grid;gap:24px;padding:64px var(--pad) 48px}
+  .entry .logo{position:static;transform:none;justify-self:center;max-width:100%}
+  .entry .frame{position:relative;aspect-ratio:16/9}
+  .st,.lead{position:static}
+  .closing .panel,.closing .inner{position:relative;width:auto;height:auto}
+  .closing #closing-media{display:none}
+  .words,.foot,.copy{position:relative;inset:auto;transform:none}
+  .closing .inner{padding:64px var(--pad) 24px}
+  .foot{margin:64px auto 24px}
+  .entry .media video,.inline-video video{display:none}
+}
+</style><meta name="description" content="レコメンドの圏外へ、美しいものに会いにいく。MMMは、旅先で出会う人や土地を映像に残すドキュメンタリーシリーズです。"><meta name="robots" content="index, follow"><link rel="canonical" href="https://mmmfilm.com/ja/"><link rel="alternate" hreflang="en" href="https://mmmfilm.com/"><link rel="alternate" hreflang="ja" href="https://mmmfilm.com/ja/"><link rel="alternate" hreflang="x-default" href="https://mmmfilm.com/"><meta property="og:title" content="MMM — A Documentary Series. On the Road."><meta property="og:description" content="レコメンドの圏外へ、美しいものに会いにいく。MMMは、旅先で出会う人や土地を映像に残すドキュメンタリーシリーズです。"><meta property="og:url" content="https://mmmfilm.com/ja/"><meta property="og:type" content="website"><meta property="og:site_name" content="MMM"><meta property="og:locale" content="ja_JP"><meta property="og:locale:alternate" content="en_US"><meta property="og:image" content="https://mmmfilm.com/assets/ogp/top.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="海辺に立つ人物と、右側の空に配したMMMロゴとタグライン。"><link rel="icon" href="../assets/favicon/favicon_dark.ico" sizes="16x16 32x32"><link rel="icon" type="image/svg+xml" sizes="any" media="(prefers-color-scheme: light)" href="../assets/favicon/favicon_small_dark.svg"><link rel="icon" type="image/svg+xml" sizes="any" media="(prefers-color-scheme: dark)" href="../assets/favicon/favicon_small_light.svg"><link rel="apple-touch-icon" sizes="180x180" href="../assets/favicon/icon_dark_180.png"></head><body>
+
+<header class="fixed" id="fixed"><span class="r"><span class="lang"><a href="../index.html" hreflang="en" lang="en">EN</a><i>/</i><a href="./index.html" hreflang="ja" lang="ja" class="on" aria-current="page">JP</a></span><button class="mbtn" id="mbtn" aria-expanded="false" aria-controls="menu" aria-label="メニューを開く"><span class="in-btn"><span class="mt"><b>Menu</b><b>Close</b></span><i>+</i></span></button></span></header>
+
+<nav class="menu" id="menu" aria-label="Menu">
+  <ul><li><a href="#top" lang="en"><span class="roll" data-t="Home">Home</span></a></li><li><a href="#films"><span class="roll" data-t="Films">Films</span></a></li><li><a class="go" href="director.html"><span class="roll" data-t="Director">Director</span></a></li><li><a href="#closing"><span class="roll" data-t="Contact">Contact</span></a></li></ul>
+  <dl class="reach" lang="en"><dt>Links</dt><dd><a class="u" href="https://www.youtube.com/playlist?list=PLDfyzhVntA6U" target="_blank" rel="noopener">YouTube ↗</a></dd><dd><a class="u" href="https://www.instagram.com/looop01/" target="_blank" rel="noopener">Instagram ↗</a></dd><dd><a class="u" href="https://daisukeabe.info/" target="_blank" rel="noopener">Daisuke Abe ↗</a></dd><dd><a class="u" href="https://fulvis.com/" target="_blank" rel="noopener">FULVIS K.K. ↗</a></dd></dl>
+</nav>
+
+<section class="entry" id="entry"><div class="stage">
+  <img class="logo" id="logo" src="../assets/logo/MMM_logo_tagline-below_dark.svg" alt="MMM — A Documentary Series. On the Road.">
+  <div class="frame" id="frame"><div class="media"><img src="../assets/img/img_01.jpg" alt=""><video src="../assets/hero_web.mp4" autoplay muted loop playsinline></video></div></div>
+  <h1 class="st" id="st">レコメンドの圏外へ、<br>美しいものに会いにいく。</h1>
+  <div class="lead" id="lead"><p>アルゴリズムの導きではなく、自分の感覚が向かう方へ。</p><p>まだ知らない地で、人の生き方や、そこに息づく美しさに出会う。</p><p>二度とないその瞬間を、映画というメディアに焼き付ける。</p><p class="brand-name" lang="en">MMM — Movie: Medium of Moments</p><p>それは、世界を見る目が少し変わる、ドキュメンタリーシリーズです。</p></div>
+</div></section>
+
+<main id="main">
+  <div class="lab" id="films"><span>Films</span><span>01 — 03</span></div>
+  <section class="grid">
+    <article><a class="thumb" data-yt="3gyjTQ3fjaM" href="https://youtu.be/3gyjTQ3fjaM" target="_blank" rel="noopener" aria-label="本編を再生" data-play-label="Play film"><img src="../assets/stills/selected/top-film-01.jpg" width="1280" height="720" alt="海中に光が差すFilm 01のYouTubeサムネイル" loading="lazy"><img src="../assets/stills/selected/f01-02.jpg" width="1600" height="681" alt="ライトアップされた夜景を背に立つ篠宮龍三" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f01-01.jpg" width="1600" height="681" alt="上空から見た波しぶきとRyuzo Shinomiyaの題字" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f01-camera.jpg" width="1600" height="681" alt="水中カメラのハウジングを操作する手元" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f01-03.jpg" width="1600" height="681" alt="水面の下を泳ぐダイバーたち" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f01-06.jpg" width="1600" height="681" alt="緑の間を海に向かって伸びる道" loading="lazy" class="flip" aria-hidden="true"><span class="play"></span></a><div class="no hand">Film 01</div><h3>The Story of Ryuzo Shinomiya</h3><p>世界トップクラスのフリーダイバー、篠宮龍三は、写真家として何を伝え、何を残すのか。</p><div class="award" lang="en">Cinequest Film Festival 2022 — Official Selection<br>VENEZIA SHORTS ITALY 2021 — Official Selection (Online Event)</div><a class="btn go" href="film-01.html">About this film →</a></article>
+    <article><a class="thumb" data-yt="-e1XmHvkxxU" href="https://youtu.be/-e1XmHvkxxU" target="_blank" rel="noopener" aria-label="予告編を再生" data-play-label="Play trailer"><img src="../assets/stills/selected/top-film-02.jpg" width="1280" height="720" alt="ピンクの質感とダイバーを配したFilm 02のYouTube予告編サムネイル" loading="lazy"><img src="../assets/stills/selected/f02-07.jpg" width="1600" height="865" alt="色鮮やかな光を背に立つ鍵井靖章" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f02-13.jpg" width="1600" height="865" alt="暗い海中で半透明のシートのそばを泳ぐダイバー" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f02-15.jpg" width="1600" height="865" alt="色とりどりの漂着物の山" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f02-04.jpg" width="1600" height="865" alt="明るい照明の奥で作業する人物" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f02-05.jpg" width="1600" height="865" alt="海中映像が投影された暗い展示空間のインスタレーション" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f02-02.jpg" width="1600" height="900" alt="海沿いの道路の向こうで水面に反射する光" loading="lazy" class="flip" aria-hidden="true"><span class="play"></span></a><div class="no hand m1">Film 02</div><h3>The Signals of Color　色彩のシグナル</h3><p>自称「ゴミ拾いおじさん」の水中写真家・鍵井靖章。海岸に漂着したゴミをキャンバスに変え、そこに海中映像を投影する。全編オールドレンズで撮影された、日本の海岸線を巡るロードムービー。</p><div class="award" lang="en">International Ocean Film Festival 2026 — Official Selection</div><a class="btn go" href="film-02.html">About this film →</a></article>
+    <article><a class="thumb" data-yt="Jt9fEjVvI70" href="https://youtu.be/Jt9fEjVvI70" target="_blank" rel="noopener" aria-label="本編を再生" data-play-label="Play film"><img src="../assets/stills/selected/top-film-03.jpg" width="1280" height="720" alt="Douglas Weberの横顔とコーヒー器具を配したFilm 03のYouTubeサムネイル" loading="lazy"><img src="../assets/stills/selected/f03-02.jpg" width="1600" height="865" alt="車の横姿と「FROM CALIFORNIA TO ITOSHIMA, JAPAN」の文字" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f03-09.jpg" width="1600" height="865" alt="室内でカップを持つDouglas Weber" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f03-01.jpg" width="1600" height="865" alt="コーヒーグラインダーを扱う手元と「AND... COFFEE」の文字" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f03-08.jpg" width="1600" height="865" alt="コーヒー器具を扱う手元のクローズアップ" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f03-05.jpg" width="1600" height="865" alt="ガレージに並ぶ2台の車を写した写真" loading="lazy" class="flip" aria-hidden="true"><img src="../assets/stills/selected/f03-03.jpg" width="1600" height="865" alt="夕暮れの海辺に立つ人物と画面上のThe Leapの文字" loading="lazy" class="flip" aria-hidden="true"><span class="play"></span></a><div class="no hand m2">Film 03</div><h3>Douglas Weber’s Quest</h3><p>Appleで象徴的なプロダクトの設計に携わった彼は、一生使える道具を作るために別の道を選んだ。コーヒーギアを通して消費文化に抗う男の物語。</p><a class="btn go" href="film-03.html">About this film →</a></article>
+  </section>
+
+  <div class="lab" id="director"><span>Director</span><span></span></div>
+  <section class="two">
+    <div><h2>Daisuke Abe</h2><div class="note" lang="en">Director / Cinematographer　FULVIS K.K. — Tokyo<br>International Ocean Film Festival 2026 · Cinequest Film Festival 2022 · VENEZIA SHORTS ITALY 2021</div></div>
+    <div><p>私は東京を拠点に活動する映像ディレクター／シネマトグラファーです。アートとフィクション、ドキュメンタリーの境界を横断し、作品を作り続けています。</p><p>私にとって映像制作は、単なる記録ではなく、対象を「生まれ変わらせる」行為です。</p><p>光や色、時間の流れを通して、人やものはそれまでとは違う姿で立ち現れる。</p><p>映像には、見過ごされていた美しさを浮かび上がらせ、私たちの現実の見方を深める力があると信じています。</p><a class="btn go" href="director.html">Read more →</a></div>   </section>
+
+  <div class="lab"><span>Selected Brand Films</span><span>Commissioned work</span></div>
+  <section class="grid brand" id="brand-films">
+    <article><a class="thumb" data-yt="55mzdmnZce4" href="https://youtu.be/55mzdmnZce4" target="_blank" rel="noopener" aria-label="本編を再生" data-play-label="Play film"><img src="../assets/img/img_05.jpg" alt=""><span class="play"></span></a><div class="cat">Tradition &amp; Craft</div><h3>The Origin of ARTWARE</h3><p>機能とアートが交差するARTWARE。日本各地のファクトリーを巡り、その思想を支えるものづくりの真髄を描く。</p><div class="award">UNION<span class="sep">　·　</span><span class="nw">Director · DP · Editor</span></div></article>
+    <article><a class="thumb" data-yt="IZj7YVa9YLI" data-start="48" href="https://www.youtube.com/watch?v=IZj7YVa9YLI&amp;t=48s" target="_blank" rel="noopener" aria-label="本編を再生" data-play-label="Play film"><img src="../assets/img/img_06.jpg" alt=""><span class="play"></span></a><div class="cat">Technology &amp; Edge</div><h3>The Farm of the Future</h3><p>FPVドローンで植物工場から食卓までをシームレスにつなぎ、最先端の栽培技術が、すでに私たちの日常の一部となっていることを伝える。</p><div class="award">Oishii Farm<span class="sep">　·　</span><span class="nw">Director · DP · Editor</span></div></article>
+    <article><a class="thumb" href="https://www.youtube.com/watch?v=j-XeY0r08Wc" target="_blank" rel="noopener" aria-label="YouTubeで見る（新しいタブ）"><img src="../assets/img/img_07.jpg" alt=""><span class="play"></span></a><div class="cat">Tradition &amp; Craft</div><h3>菊正宗 · Spirit of TARUZAKE</h3><p>杉樽の質感、酒蔵の静けさ。樽酒の伝統を支える技を、研ぎ澄まされた映像表現で描き出す。</p><div class="award">Kikumasamune<span class="sep">　·　</span><span class="nw">Director · DP · Editor</span></div></article>
+    <article><a class="thumb" data-yt="5Q8rIQ6HA4M" href="https://youtu.be/5Q8rIQ6HA4M" target="_blank" rel="noopener" aria-label="本編を再生" data-play-label="Play film"><img src="../assets/img/img_08.jpg" alt=""><span class="play"></span></a><div class="cat">Technology &amp; Edge</div><h3>Motion Data Factory</h3><p>人の動きをロボットの学習データへと変えるデータファクトリー。そのプロセスを、サイバーな映像世界として描き出す。</p><div class="award">TELEXISTENCE<span class="sep">　·　</span><span class="nw">Director · DP · Editor</span></div></article>
+  </section>
+
+  </main>
+
+<section class="closing" id="closing"><div class="stage"><div class="panel" id="panel">
+  <div class="media" id="closing-media"><img src="../assets/img/img_01.jpg" alt=""><video src="../assets/hero_web.mp4" autoplay muted loop playsinline></video></div>
+  <div class="inner" id="inner">
+    <div class="words">
+      <div class="title hand"><span data-step="1" data-flat>Travel </span><span class="inline-video" data-step="0"><span class="media"><img src="../assets/img/img_01.jpg" alt=""><video src="../assets/hero_web.mp4" autoplay muted loop playsinline></video></span></span><br><span data-step="1" data-flat> with us.</span></div>
+      <p data-step="2">共同制作、上映、展示、活動への支援、人や土地の紹介など。MMMとのコラボレーションに関心のある方、ご連絡お待ちしております。</p>
+      <a class="link" data-step="2" href="mailto:abe@fulvis.com" lang="en">Get in touch</a>   </div>
+    <div class="foot" data-step="3">
+      <dl><dt>Menu</dt><dd><a class="u" href="#top" lang="en">Home</a></dd><dd><a class="u" href="#films">Films</a></dd><dd><a class="u go" href="director.html">Director</a></dd><dd><a class="u" href="#closing">Contact</a></dd></dl>
+      <a class="home" href="#top" aria-label="冒頭に戻る"><img src="../assets/logo/MMM_logo_tagline-below_light.svg" alt="MMM — A Documentary Series. On the Road."><span class="back-words hand" aria-hidden="true">Back on the road.</span></a>   <dl class="right" lang="en"><dt>Links</dt><dd><a class="u" href="https://www.youtube.com/playlist?list=PLDfyzhVntA6U" target="_blank" rel="noopener">YouTube ↗</a></dd><dd><a class="u" href="https://www.instagram.com/looop01/" target="_blank" rel="noopener">Instagram ↗</a></dd><dd><a class="u" href="https://daisukeabe.info/" target="_blank" rel="noopener">Daisuke Abe ↗</a></dd><dd><a class="u" href="https://fulvis.com/" target="_blank" rel="noopener">FULVIS K.K. ↗</a></dd></dl>
+    </div>
+    <div class="copy" data-step="3" data-max=".6">© 2026 FULVIS K.K. All rights reserved.</div>
+  </div>
+</div></div></section>
+
+<script src="../assets/common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;   // ゆっくり始まり、ゆっくり終わる
+const span = (r, from, to) => clamp((r - from) / (to - from));              // 進み具合 r のうち、from〜to の区間を 0〜1 に直す
+const box = (el, b) => Object.assign(el.style, {left: b.l + 'px', top: b.t + 'px', width: b.w + 'px', height: b.h + 'px'});
+const VIDEO_RATIO = 1036 / 1920;   // 映像の縦横比（高さ ÷ 幅）
+
+/* ── 確認用の指定 ── */
+const forcedP = q.has('p') ? parseFloat(q.get('p')) : null, forcedFP = q.has('fp') ? parseFloat(q.get('fp')) : null;
+if (q.get('only')) ['entry', 'main', 'closing'].forEach(id => { if (id !== q.get('only')) $(id).style.display = 'none'; });
+if (q.get('img')) document.querySelectorAll('.entry .media img, .closing .media img').forEach(i => i.src = q.get('img'));
+if (q.has('novideo')) document.querySelectorAll('video').forEach(v => v.remove());
+if (q.has('hd')) document.querySelector('.fixed .r').style.transition = 'none';
+if (q.has('back')) { const h = document.querySelector('.home'); [...h.children].forEach(c => c.style.transition = 'none'); h.classList.add('on'); }
+if (q.has('flip')) document.querySelectorAll('.thumb').forEach(t => t.querySelectorAll('.flip')[+q.get('flip')]?.classList.add('on'));   // ?flip=0〜：切り替わる写真の n 枚目を出したままにする
+
+/* ── 映像：再生を始めたら、写真の上に見せる ── */
+document.querySelectorAll('video').forEach(v => {
+  if (reducedMotion.matches) { v.pause(); v.removeAttribute('autoplay'); }
+  v.addEventListener('playing', () => v.classList.add('on'));
+});
+
+/* ── このページの中の行き先（#films・#closing・#top）：メニューを閉じて、その場所へ移動する。
+      #top はページの最上部へ戻る ── */
+const staticLayout = matchMedia('(prefers-reduced-motion:reduce), (max-height:570px), (max-width:600px) and (max-height:820px), (max-width:360px) and (max-height:900px)');
+document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault(); setMenu(false, false);
+  const id = a.getAttribute('href').slice(1);
+  if (id === 'top') {
+    const entry = $('entry');
+    entry.tabIndex = -1;
+    entry.focus({preventScroll:true});
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+    scrollTo(0, 0);
+    return;
+  }
+  const t = $(id);
+  if (!t) return;
+  const focusTarget = id === 'closing' ? t.querySelector('.words .link') : t;
+  focusTarget.tabIndex = focusTarget.matches('a') ? 0 : -1;
+  focusTarget.focus({preventScroll:true});
+  scrollTo({top: id === 'closing' && !staticLayout.matches ? document.documentElement.scrollHeight : t.getBoundingClientRect().top + scrollY - 24, behavior: reducedMotion.matches ? 'auto' : 'smooth'});
+}));
+
+/* ── Films の写真：乗せている間、場面の写真を 0.45 秒ごとに切り替える（最後に元の写真に戻って、繰り返す）。離すと元の写真に戻る ── */
+if (matchMedia('(hover:hover)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.querySelectorAll('.thumb').forEach(thumb => {
+  const stills = [...thumb.querySelectorAll('.flip')]; if (!stills.length) return;
+  let k = -1, timer;
+  const show = n => stills.forEach((el, i) => el.classList.toggle('on', i === n));
+  const step = () => { k = k + 1 > stills.length - 1 ? -1 : k + 1; show(k); };   // -1 は元の写真
+  thumb.addEventListener('mouseenter', () => { step(); timer = setInterval(step, 450); });
+  thumb.addEventListener('mouseleave', () => { clearInterval(timer); k = -1; show(-1); });
+});
+
+/* ── スクロールに合わせて描く ── */
+function draw() {
+  if (staticLayout.matches) { $('fixed').classList.add('show'); return; }
+  const W = innerWidth, H = innerHeight, MOB = W <= 600, EDGE = MOB ? 20 : 32;
+  const PAD = Math.max(EDGE, (W - 1920) / 2 + EDGE);   // 左右の余白：幅 1920px より広い画面では、余白が増えて中央に置かれる（common.css の --pad と同じ）
+
+  /* 入口：区間の最初の 8 割で映像が縮み、残りの 2 割は縮みきった形で止まる */
+  const entry = $('entry');
+  const rawP = forcedP != null ? forcedP : clamp(scrollY / ((entry.offsetHeight - H) * .8));
+  const p = ease(rawP);
+  // ロゴ＋タグライン：上端は画面の高さの 11%（スマートフォン 12%）。その下に、高さの 6.5%（6%）を空けて映像の枠
+  const logoW = MOB ? 260 : 420, logoH = logoW * 248.66 / 952.91;
+  const logoTop = MOB ? Math.max(88, H * .12) : Math.max(72, H * .11);
+  const top = logoTop + logoH + H * (MOB ? .06 : .065);
+  $('logo').style.top = logoTop + 'px';
+  // 映像の枠：最初は、左右の余白を除いた幅 × 画面の下端まで
+  const from = {l: PAD, t: top, w: W - PAD * 2, h: H - top - EDGE};
+  // 縮んだ形：PC は幅も高さも 60%（中央）。スマートフォンは幅そのまま、高さが映像と同じ横長になる
+  const to = MOB ? {l: PAD, t: top, w: from.w, h: from.w * VIDEO_RATIO}
+                 : {l: (W - from.w * .6) / 2, t: top, w: from.w * .6, h: from.h * .6};
+  // ステートメントと説明の置き方：PC は2列（枠の左端にステートメント、枠の中央の 16px 右から説明）。
+  // 左右に並ばない幅（間が 24px より狭くなるとき）とスマートフォンは1列（ステートメントの下に説明）
+  const st = $('st'), lead = $('lead');
+  st.style.maxWidth = to.w + 'px';
+  const rightColumn = Math.max(to.w / 2 + 16, st.offsetWidth + 24);
+  const oneCol = MOB || to.w - rightColumn < 300;
+  lead.style.width = (oneCol ? to.w : to.w - rightColumn) + 'px';
+  const leadDown = !oneCol ? 0 : st.offsetHeight + (MOB ? 28 : 20);   // 1列のとき、説明をステートメントの上端からどれだけ下げるか（スマートフォンは、2行分の 84px ＋ 28px）
+  // 文章の下に、画面の高さの 7% の余白が残るように、枠の高さを、文章の分だけ低くする（最低 120px）。スマートフォンは、下の余白 20px
+  const textH = oneCol ? leadDown + lead.offsetHeight : Math.max(st.offsetHeight, lead.offsetHeight);
+  to.h = Math.max(120, Math.min(to.h, H - top - 40 - textH - (MOB ? EDGE : Math.max(EDGE, H * .07))));
+  box($('frame'), {l: lerp(from.l, to.l, p), t: top, w: lerp(from.w, to.w, p), h: lerp(from.h, to.h, p)});
+  // 縮んだ枠の 40px 下に、進み具合 0.7〜1 で、下から上がりながら現れる
+  const show = span(rawP, .7, 1), y = to.t + to.h + 40 + lerp(MOB ? 20 : 24, 0, show);
+  st.style.opacity = lead.style.opacity = show;
+  st.style.left = to.l + 'px'; st.style.top = y + 'px';
+  lead.style.left = to.l + (oneCol ? 0 : rightColumn) + 'px'; lead.style.top = y + leadDown + 'px';
+
+  /* 締めくくり：映像の枠（映像と同じ縦横比、画面の中央）が画面いっぱいに広がりながら、墨に沈む */
+  const closing = $('closing');
+  const r = forcedFP != null ? forcedFP : clamp((scrollY - closing.offsetTop) / ((closing.offsetHeight - H) * .8));
+  const e = ease(r), w0 = (W - PAD * 2) * (MOB ? .8 : .6), h0 = w0 * VIDEO_RATIO;
+  const b = {l: lerp((W - w0) / 2, 0, e), t: lerp((H - h0) / 2, 0, e), w: lerp(w0, W, e), h: lerp(h0, H, e)};
+  box($('panel'), b); $('panel').style.borderRadius = lerp(12, 0, e) + 'px';
+  Object.assign($('inner').style, {left: -b.l + 'px', top: -b.t + 'px'});
+  $('closing-media').style.opacity = 1 - span(r, .15, .6);                          // 映像は進み具合 0.15〜0.6 で墨に沈む
+  // 現れる順：0 言葉の中の小さな映像（大きな映像が沈むのと入れ替わりに、先に出る）→ 1 題字の文字 → 2 説明とリンク → 3 ロゴ・Menu・Reach out・©
+  const steps = {0: span(r, .38, .58), 1: span(r, .56, .76), 2: span(r, .68, .88), 3: span(r, .82, 1)};
+  closing.querySelectorAll('[data-step]').forEach(el => {
+    const k = steps[el.dataset.step];
+    el.style.opacity = k * (el.dataset.max || 1);
+    if (el.dataset.step !== '3' && !('flat' in el.dataset)) el.style.transform = `translateY(${lerp(16, 0, k)}px)`;   // 小さな映像・説明・リンクは、下から上がりながら（題字の文字はその場で現れる）
+  });
+
+  /* Menu のボタン：映像が縮んだあと（進み具合 0.85 から）に出す。墨の締めくくりでは隠す */
+  const onClosing = closing.offsetHeight > 0 && scrollY > closing.offsetTop - 80;
+  $('fixed').classList.toggle('show', q.has('hd') || q.has('menu') || (rawP > .85 && !onClosing));
+}
+addEventListener('scroll', draw, {passive: true}); addEventListener('resize', draw); draw();
+if (document.fonts) document.fonts.ready.then(draw);   // 書体が読み込まれると文字の幅が変わるので、もう一度描く（入口の1列・2列の判定のため）
+
+/* ほかのページの Contact（…#closing）から来たとき：締めくくりの始まり（映像の枠）ではなく、墨に定着した最後の画面を出す */
+const toContact = () => { if (location.hash === '#closing' && !staticLayout.matches) { scrollTo(0, document.documentElement.scrollHeight); draw(); } };
+addEventListener('load', toContact); addEventListener('hashchange', toContact); toContact();
+</script></body></html>

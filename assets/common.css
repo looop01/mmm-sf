@@ -1,0 +1,197 @@
+/* MMM 見本の共通の指定（stilllife、2026-12-09 整理）
+   トップ、作品紹介3ページ、Directorがこのファイルを読む。
+   ここにあるもの：数値、土台、リンクとボタン、その場で再生する映像、固定のヘッダー、メニュー、ラベルと表、
+   詳細のページの骨組み、ページの出入りの動き、マウスを乗せたときの動き、中間の幅とスマートフォンの形。
+   ページごとの指定は、それぞれの HTML の <style> にある。数値の一覧は ../03_web_policy/tokens.css。 */
+
+/* ───────── 1 数値（../03_web_policy/tokens.css と同じ） ───────── */
+:root{
+  --ink:#000; --paper:#f2f0e8; --mute:#6b6d70; --line:rgba(0,0,0,.18);
+  --text:'Inter','Noto Sans JP','Helvetica Neue','Hiragino Sans',sans-serif;
+  --hand:'MMM 1 Hand JP',sans-serif;
+  --max:1920px;                              /* コンテンツの最大の幅。これより広い画面では、左右の余白が増えて中央に置かれる（墨の面と締めくくりの映像は画面いっぱい） */
+  --pad:max(32px, calc((100vw - var(--max)) / 2 + 32px)); --gap:32px; --section:96px; --header:80px; --radius:12px;
+  --ease:cubic-bezier(.65,.01,.05,.99);    /* 大きな動き：メニューの開け閉め、ページの入り方 */
+  --ease-hover:cubic-bezier(.2,.7,.2,1);   /* マウスを乗せたとき：すぐ動き出して、静かに止まる */
+}
+@media (max-width:600px){ :root{--pad:20px; --header:64px; --section:72px} }
+
+/* ───────── 2 土台 ───────── */
+*{box-sizing:border-box;margin:0;padding:0}
+html{overflow-y:scroll}   /* 短いページでもスクロールバーの場所を取っておく（ページによって右上のボタンの位置が横にずれないように） */
+body{background:var(--paper);color:var(--ink);font-family:var(--text);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+img{display:block}
+a{color:inherit;text-decoration:none}
+/* 手書きの書体。m はラベルごとに違う字形にする（1つ目は基本、2つ目 ss01、3つ目 ss02 …）。../03_web_policy/MMM_webfont_for_AI.md */
+.hand{font-family:var(--hand);font-weight:300;letter-spacing:.04em}
+.m1{font-feature-settings:"ss01"} .m2{font-feature-settings:"ss02"}
+
+/* ───────── 3 リンクとボタン ───────── */
+/* 下線つきのリンク（外へ出るリンク、問い合わせなど）。線は ::after で描く（動かすため） */
+.link{display:inline-block;position:relative;border-bottom:1px solid transparent}
+.link::after,.u::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:currentColor}
+.link::after{bottom:-1px}
+/* 小さなリンク（締めくくりの Menu、Reach out、← Back）：乗せたときだけ下線 */
+.u{position:relative;display:inline-block;cursor:pointer}
+.u::after{transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease-hover)}
+/* 詳細のページへのボタン（About this film →、Read more →）：Menu のボタンと同じあしらい（丸い枠、線 1px、下地なし）。線は黒の 60% */
+.btn{display:inline-block;border:1px solid rgba(0,0,0,.6);border-radius:999px;padding:8px 17px;font-size:13px;margin-top:18px;transition:background .25s,color .25s,border-color .25s}
+/* 同じ文字が下から入れ替わる（メニューの項目、下の Next）。data-t に同じ文字を入れる */
+.roll{display:block;position:relative;transition:transform .35s var(--ease-hover)}
+.roll::after{content:attr(data-t);position:absolute;left:0;top:100%}
+
+/* ───────── 4 その場で再生する映像 ─────────
+   映像の写真（data-yt の付いたリンク）を押すと、墨の画面が開いて、その中で映像が流れる（YouTube の埋め込み）。Close・Esc・映像の外を押すと閉じる。
+   使う場所：Films、Selected Brand Films、作品紹介のいちばん上の映像、ショーリール。画面（.viewer）は common.js が作る */
+/* 再生のボタン：映像の写真の右下に付ける。場面の写真には付けない */
+.play{position:absolute;right:20px;bottom:20px;z-index:1;width:48px;height:48px;border:1px solid var(--paper);border-radius:50%;background:rgba(0,0,0,.25);color:var(--paper);display:grid;place-items:center;transition:background .25s,color .25s,transform .35s var(--ease-hover)}
+.play::after{content:'';border-left:11px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent;margin-left:3px}
+/* 作品の並びの外に置く映像の写真（ショーリール）と、その下の名前 */
+.reel{display:block;position:relative;border-radius:var(--radius);overflow:hidden}
+.reel img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.body .reel{margin-top:48px}
+.reel-cap{font-size:13px;letter-spacing:.08em;margin-top:12px}
+/* 映像の画面：墨の面の中央に、画面に収まる大きさの 16:9。右上に Close */
+.viewer{position:fixed;inset:0;z-index:20;background:var(--ink);color:var(--paper);display:grid;place-items:center;padding:96px var(--pad) 64px;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+body.viewing .viewer{opacity:1;visibility:visible;transition:opacity .4s} body.viewing{overflow:hidden}
+.viewer iframe{display:block;border:0;width:min(100%,1600px,(100vh - 160px)*16/9);aspect-ratio:16/9;border-radius:var(--radius);background:#000}
+.viewer .mbtn{position:absolute;top:20px;right:var(--pad)} .viewer .mbtn i{transform:rotate(45deg)}   /* ＋ を回して × に */
+
+/* ───────── 5 固定のヘッダー ─────────
+   ロゴは置かない。右上に EN / JP と Menu のボタン。詳細のページでは、左上に「← Back」（来た欄へ戻る） */
+.fixed{position:fixed;left:0;right:0;top:0;height:var(--header);display:flex;align-items:center;padding:0 var(--pad);z-index:9;pointer-events:none}
+.back{background:var(--paper);border-radius:999px;padding:9px 14px 9px 0;font-size:13px;letter-spacing:.08em;pointer-events:auto;transition:opacity .4s}
+body.menu-open .back{opacity:0;pointer-events:none}
+.fixed .r{margin-left:auto;display:flex;align-items:center;background:var(--paper);border-radius:999px;padding:4px 4px 4px 18px;pointer-events:auto;transition:opacity .4s,background .5s,color .5s}
+body.menu-open .fixed .r{background:var(--ink);color:var(--paper)}
+/* EN / JP：選ばれている言語は濃く、もう一方は薄く（40%）。乗せると濃くなる。見本は英語の状態で、切り替えはつないでいない */
+.lang{display:flex;gap:.45em;font-size:13px;letter-spacing:.08em;margin-right:20px}
+.lang a,.lang i{font-style:normal;opacity:.4;transition:opacity .25s} .lang a.on{opacity:1}
+/* Menu のボタン：押すと文字が Menu → Close に入れ替わり、＋ が回って × になる */
+.mbtn{appearance:none;-webkit-appearance:none;font:inherit;color:inherit;background:none;border:1px solid currentColor;border-radius:999px;padding:9px 19px;font-size:16px;cursor:pointer;transition:background .25s,color .25s}
+.mbtn .in-btn{display:flex;align-items:center;gap:10px}   /* 中身の横並びは、button ではなく中の span で行う（ブラウザーによる button の癖を避ける） */
+.mbtn .mt{display:block;height:1.25em;line-height:1.25;overflow:hidden;text-align:left}
+.mbtn .mt b{display:block;font-weight:400;transition:transform .7s var(--ease)}
+.mbtn i{font-style:normal;font-weight:300;font-size:1.25em;line-height:1;transition:transform .7s var(--ease)}
+body.menu-open .mbtn .mt b{transform:translateY(-100%)} body.menu-open .mbtn i{transform:rotate(315deg)}
+
+/* ───────── 6 メニュー ─────────
+   墨の面が上から降りる。項目は下から順に上がって現れ、Links はあとから現れる。ロゴと映像は置かない。
+   項目と Links は、左の端を同じ縦の線にそろえる（幅の 1/3 の位置。中央よりやや左）。上に項目、下に Links */
+.menu{position:fixed;inset:0;z-index:8;background:var(--ink);color:var(--paper);display:grid;grid-template-columns:1fr 2fr;align-content:space-between;gap:var(--gap);padding:120px var(--pad) 44px;overflow-y:auto;transform:translateY(-101%);visibility:hidden;transition:transform .8s var(--ease),visibility 0s .8s}
+body.menu-open .menu{transform:none;visibility:visible;transition:transform .8s var(--ease)}
+.menu ul,.menu .reach{grid-column:2}
+.menu ul{list-style:none} .menu li{overflow:hidden}
+.menu li a{display:block;font-size:64px;font-weight:300;line-height:1.2;letter-spacing:-.02em;transform:translateY(120%);transition:transform .5s var(--ease)}
+body.menu-open .menu li a{transform:none;transition-duration:.9s}
+body.menu-open .menu li:nth-child(1) a{transition-delay:.35s} body.menu-open .menu li:nth-child(2) a{transition-delay:.41s}
+body.menu-open .menu li:nth-child(3) a{transition-delay:.47s} body.menu-open .menu li:nth-child(4) a{transition-delay:.53s}
+.menu .reach{font-size:15px;line-height:1.8;opacity:0;transition:opacity .4s} .menu dt{font-size:13px;opacity:.6;letter-spacing:.08em;margin-bottom:10px}
+body.menu-open .menu .reach{opacity:1;transition:opacity .8s .8s}
+
+/* ───────── 7 ラベルと表 ───────── */
+/* セクションの上の、線と小さなラベル */
+.lab{display:flex;justify-content:space-between;margin:0 var(--pad);padding-top:14px;border-top:1px solid var(--line);font-size:13px;letter-spacing:.08em}
+/* 線で区切った表（クレジット、実績、項目の一覧）。左に項目の名前、右に中身。箇条書きの記号やカードの枠は使わない */
+.facts{font-size:14px;line-height:1.7;max-width:600px}
+.facts div{display:grid;grid-template-columns:150px 1fr;padding:9px 0;border-top:1px solid var(--line)}
+.facts div:last-child{border-bottom:1px solid var(--line)}
+.facts dt{color:var(--mute);grid-row:1/span 9;padding-right:12px} .facts dd{grid-column:2}   /* 左の名前が2行になっても、右の行の間が空かない */
+.facts .tbd{color:var(--mute)}                                                                /* まだ決まっていない欄（—） */
+.facts dd b{font-weight:400;font-size:16px;display:block;margin-bottom:4px}                   /* 表の中の題 */
+.facts .gap{margin-top:12px}                                                                  /* 表の中の区切り（1行分より少し狭い空き） */
+
+/* ───────── 8 詳細のページの骨組み（作品紹介、Director） ─────────
+   左に見出しのかたまりが留まり、右が流れる。上に固定のヘッダーの分の空き */
+body.detail{padding-top:var(--header)}
+.page{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:start;padding:24px var(--pad) var(--section)}
+.side{position:sticky;top:96px}
+.page h1{font-size:34px;font-weight:300;line-height:1.3}
+.body p{font-size:16px;line-height:1.75;max-width:600px} .body p+p{margin-top:1.2em}   /* 本文：1行は 600px まで（英語で 約80字）。段落の間は 1.2 行 */
+/* 本文と表 */
+.side .lead{font-size:16px;line-height:1.75;max-width:480px;margin-top:20px} .side .lead+.lead{margin-top:1.2em}
+.body section+section{margin-top:72px}
+.body h2{font-size:20px;font-weight:400;line-height:1.4;margin-bottom:12px}
+.body .facts,.body .facts+p{margin-top:28px}
+.body .link{margin-top:36px;font-size:18px;padding-bottom:5px}   /* 本文の終わりの、次の一歩へのリンク */
+/* 下の「Next」（順路の最後のページには置かない） */
+.next{display:flex;justify-content:space-between;align-items:baseline;margin:0 var(--pad);padding:18px 0 var(--section);border-top:1px solid var(--line);font-size:13px;letter-spacing:.08em}
+.next a{display:flex;flex-wrap:wrap;align-items:baseline;overflow:hidden;font-weight:300;font-size:34px;letter-spacing:-.01em}
+.next .roll{white-space:nowrap} .next .hand{font-size:20px;margin-right:16px}
+
+/* ───────── 9 ページの出入り ─────────
+   出るとき：ページ全体が薄れて消える（0.35 秒）。class="go" のリンクで働く
+   入るとき：class="in" の中身が上から順に、16px 下から上がりながら現れる（0.9 秒。順番 --i × 0.08 秒ずつ遅らせる。順番は下の指定で自動で付く） */
+body{transition:opacity .35s} body.leaving{opacity:0}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.in{animation:rise .9s var(--ease) both;animation-delay:calc(.15s + var(--i,0) * .08s)}
+@media (prefers-reduced-motion:reduce){.in{animation:none}}
+/* 現れる順（共通）：左のかたまりは上から 0・1・2…、右の列は上から 1・2・3…（左の見出しのすぐあとから、上から順に）。HTML に順番は書かない。class="in" を付けるだけ */
+.side > .in:nth-child(2){--i:1} .side > .in:nth-child(3){--i:2} .side > .in:nth-child(n+4){--i:3}
+.page > :last-child > .in:nth-child(1){--i:1} .page > :last-child > .in:nth-child(2){--i:2} .page > :last-child > .in:nth-child(3){--i:3} .page > :last-child > .in:nth-child(4){--i:4}
+.page > :last-child > .in:nth-child(5){--i:5} .page > :last-child > .in:nth-child(6){--i:6} .page > :last-child > .in:nth-child(7){--i:7} .page > :last-child > .in:nth-child(n+8){--i:8}
+body.still .in{animation:none}   /* 確認用 ?still */
+
+/* ───────── 10 マウスを乗せたとき（速く、小さく。指で触る端末では働かせない） ───────── */
+:is(a[data-yt], a.thumb) img{transition:transform .6s var(--ease-hover)}
+@keyframes redraw{0%{transform:scaleX(1);transform-origin:right}40%{transform:scaleX(0);transform-origin:right}40.1%{transform:scaleX(0);transform-origin:left}100%{transform:scaleX(1);transform-origin:left}}
+@media (hover:hover){
+  .link{cursor:pointer} .link:hover::after{animation:redraw .5s var(--ease-hover)}   /* 下線つきのリンク：線が右へ消えて、左から引き直される */
+  .u:hover::after{transform:scaleX(1)}                                               /* 小さなリンク：下線が左から引かれる */
+  .btn:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}       /* 詳細のページへのボタン：色が反転する */
+  .mbtn:hover{background:var(--ink);color:var(--paper)} body.menu-open .mbtn:hover{background:var(--paper);color:var(--ink)}   /* Menu のボタン：色が反転する */
+  .menu li a:hover .roll,.next a:hover .roll{transform:translateY(-100%)}            /* メニューの項目、下の Next：同じ文字が下から入れ替わる */
+  .lang a{cursor:pointer} .lang a:hover{opacity:1}                                   /* EN / JP：選ばれていない言語が濃くなる */
+  .viewer .mbtn:hover{background:var(--paper);color:var(--ink)}                      /* 映像の画面の Close：色が反転する */
+  :is(a[data-yt], a.thumb):hover img{transform:scale(1.03)}                                        /* 映像の写真：枠の中で少し大きくなる */
+  :is(a[data-yt], a.thumb):hover .play{background:var(--paper);color:var(--ink);transform:scale(1.08)}   /* 再生のボタン：色が反転し、少し大きくなる */
+}
+
+/* ───────── 11 中間の幅（幅 840px 以下）：左右に分けると窮屈になるものを、1列にする ───────── */
+@media (max-width:840px){
+  .menu{grid-template-columns:1fr;gap:0} .menu ul,.menu .reach{grid-column:1}   /* メニュー：1列。上に項目、下に Links */
+  .page{grid-template-columns:1fr;gap:36px} .side{position:static}                  /* 詳細のページ：1列。左のかたまりは留めない */
+}
+
+/* ───────── 12 スマートフォン（幅 600px 以下） ───────── */
+@media (max-width:600px){
+  .back{font-size:12px} .lang{font-size:12px;margin-right:12px} .mbtn{font-size:14px;padding:7px 15px}
+  .menu{padding:104px var(--pad) 32px}
+  .menu li a{font-size:44px} .menu .reach{font-size:14px}
+  .play{width:40px;height:40px;right:14px;bottom:14px}
+  .viewer{padding:80px 0 48px} .viewer iframe{border-radius:0} .viewer .mbtn{top:14px}
+  .facts div{grid-template-columns:110px 1fr}
+  .page h1{font-size:28px} .body section+section{margin-top:56px}
+  .next{flex-direction:column;gap:10px} .next a{font-size:24px}
+}
+
+/* Keyboard focus and native modal behavior. */
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.menu a:focus-visible{outline-offset:-3px}
+.hand{font-synthesis:none}
+body .viewer:not([open]){display:none}
+.viewer{width:100%;height:100%;max-width:none;max-height:none;border:0;margin:0}
+.viewer::backdrop{background:var(--ink)}
+.viewer-external{position:absolute;bottom:20px;right:var(--pad);font-size:13px}
+.facts.selections>div{grid-template-columns:minmax(0, 124px) minmax(0, 1fr)}
+.facts.selections dd{overflow-wrap:anywhere}
+@media (max-width:600px){.facts.selections>div{grid-template-columns:minmax(0, 94px) minmax(0, 1fr)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}
+}
+
+/* Film detail links keep two columns and wrap titles independently of the arrows. */
+.film-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin:0 var(--pad);padding:18px 0 var(--section);border-top:1px solid var(--line)}
+.film-nav a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4em;align-content:start;font-size:34px;font-weight:300;line-height:1.3}
+.film-nav-next{text-align:right}
+.film-nav .film-nav-next{grid-template-columns:minmax(0,1fr) auto}
+.film-nav-next .film-nav-arrow{grid-column:2;grid-row:1}
+.film-nav-next .film-nav-text{grid-column:1;grid-row:1}
+.film-nav-text{min-width:0}
+.film-nav .hand{display:block;font-size:20px;margin-bottom:.3em}
+.film-nav-title,.work h1{overflow-wrap:anywhere}
+.film-nav a:hover .film-nav-title,.film-nav a:focus-visible .film-nav-title{text-decoration:underline;text-underline-offset:.16em}
+@media (max-width:600px){
+  .film-nav a{font-size:24px}
+  .film-nav .hand{font-size:19px}
+}

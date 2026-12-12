@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" prefix="og: https://ogp.me/ns#"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Story of Ryuzo Shinomiya — MMM</title>
+<link rel="stylesheet" href="./assets/fonts/mmm1handjp-light.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400&amp;family=Noto+Sans+JP:wght@300;400&amp;display=swap">
+<link rel="stylesheet" href="./assets/common.css">
+<style>
+.no{font-size:20px;margin-bottom:8px}
+.jp{font-size:20px;margin-top:8px}
+.body{margin-top:36px}
+.award{font-size:12px;line-height:1.9;margin-top:22px}
+.body .facts{margin-top:56px}
+/* 映像と場面の写真：それぞれの縦横比のまま、切らずに見せる。class="video" は、いちばん上の映像の写真（右下に再生のボタン。押すと、墨の画面が開いて予告編が流れる） */
+.stills{display:grid;gap:var(--gap)}
+.shot{display:block;position:relative;border-radius:var(--radius);overflow:hidden;background:#000}
+.shot img{width:100%;height:auto}   /* 写真の縦横比は、img の width・height に書く（作品ごとに違う） */
+@media (max-width:840px){
+  /* 1列（中間の幅とスマートフォン）：題名 → 映像 → 文章 → 場面の写真 の順に並べ替える */
+  .page.work{display:flex;flex-direction:column;gap:28px}
+  .side,.stills{display:contents}
+  .head{order:1} .shot.video{order:2} .body{order:3;margin-top:0} .shot{order:4}
+}
+@media (max-width:600px){
+  .jp{font-size:18px}
+  .body .facts{margin-top:40px}
+}
+</style>
+<meta name="description" content="A film by Daisuke Abe about what world-class freediver Ryuzo Shinomiya seeks to convey and preserve through photography."><meta name="robots" content="index, follow"><link rel="canonical" href="https://mmmfilm.com/film-01.html"><link rel="alternate" hreflang="en" href="https://mmmfilm.com/film-01.html"><link rel="alternate" hreflang="ja" href="https://mmmfilm.com/ja/film-01.html"><link rel="alternate" hreflang="x-default" href="https://mmmfilm.com/film-01.html"><meta property="og:title" content="The Story of Ryuzo Shinomiya — MMM"><meta property="og:description" content="A film by Daisuke Abe about what world-class freediver Ryuzo Shinomiya seeks to convey and preserve through photography."><meta property="og:url" content="https://mmmfilm.com/film-01.html"><meta property="og:type" content="website"><meta property="og:site_name" content="MMM"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="ja_JP"><meta property="og:image" content="https://mmmfilm.com/assets/ogp/film-01.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="720"><meta property="og:image:alt" content="YouTube thumbnail for The Story of Ryuzo Shinomiya, with a freediver beneath a shaft of light."><link rel="icon" href="./assets/favicon/favicon_dark.ico" sizes="16x16 32x32"><link rel="icon" type="image/svg+xml" sizes="any" media="(prefers-color-scheme: light)" href="./assets/favicon/favicon_small_dark.svg"><link rel="icon" type="image/svg+xml" sizes="any" media="(prefers-color-scheme: dark)" href="./assets/favicon/favicon_small_light.svg"><link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon/icon_dark_180.png"></head><body class="detail">
+
+<header class="fixed" id="fixed"><a class="back go" href="index.html#films"><span class="u">← Back</span></a><span class="r"><span class="lang"><a class="on" aria-current="page" href="./film-01.html" hreflang="en" lang="en">EN</a><i>/</i><a href="ja/film-01.html" hreflang="ja" lang="ja">JP</a></span><button class="mbtn" id="mbtn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><span class="in-btn"><span class="mt"><b>Menu</b><b>Close</b></span><i>+</i></span></button></span></header>
+
+<nav class="menu" id="menu" aria-label="Menu">
+  <ul><li><a href="index.html" lang="en" class="go"><span class="roll" data-t="Home">Home</span></a></li><li><a class="go" href="index.html#films"><span class="roll" data-t="Films">Films</span></a></li><li><a class="go" href="director.html"><span class="roll" data-t="Director">Director</span></a></li><li><a class="go" href="index.html#closing"><span class="roll" data-t="Contact">Contact</span></a></li></ul>
+  <dl class="reach" lang="en"><dt>Links</dt><dd><a class="u" href="https://www.youtube.com/playlist?list=PLDfyzhVntA6U" target="_blank" rel="noopener">YouTube ↗</a></dd><dd><a class="u" href="https://www.instagram.com/looop01/" target="_blank" rel="noopener">Instagram ↗</a></dd><dd><a class="u" href="https://daisukeabe.info/" target="_blank" rel="noopener">Daisuke Abe ↗</a></dd><dd><a class="u" href="https://fulvis.com/" target="_blank" rel="noopener">FULVIS K.K. ↗</a></dd></dl>
+</nav>
+
+<div class="lab"><span>Films</span><span>01 / 03</span></div>
+<main class="page work">
+  <div class="side">
+    <div class="head in"><div class="no hand">Film 01</div><h1 lang="en">The Story of Ryuzo Shinomiya</h1></div>
+    <div class="body in">
+      <p>What does world-class freediver Ryuzo Shinomiya seek to convey and preserve through photography?</p><p>His work lies at the intersection of the primal physicality of freediving and the modern technology of photography.</p><dl class="facts">
+        <div><dt>Director</dt><dd>Daisuke Abe</dd></div>
+        <div><dt>Featuring</dt><dd>Ryuzo Shinomiya</dd></div>
+        <div><dt>Year</dt><dd>2021</dd></div>
+        <div><dt>Running time</dt><dd>5 min 21 sec</dd></div>
+      </dl>
+    <dl class="facts selections"><div><dt>Festival Selections</dt><dd>Cinequest Film Festival 2022 — Official Selection</dd><dd>VENEZIA SHORTS ITALY 2021 — Official Selection (Online Event)</dd></div></dl></div>
+  </div>
+  <div class="stills">
+    <a class="shot video in" data-yt="3gyjTQ3fjaM" href="https://youtu.be/3gyjTQ3fjaM" target="_blank" rel="noopener" aria-label="Play film" data-play-label="Play film"><img src="./assets/img/img_02.jpg" width="900" height="506" alt=""><span class="play"></span></a>
+    <div class="shot in"><img src="./assets/stills/selected/f01-02.jpg" width="1600" height="681" alt="Ryuzo Shinomiya against an illuminated nightscape" loading="lazy"></div><div class="shot in"><img src="./assets/stills/selected/f01-01.jpg" width="1600" height="681" alt="Foaming waves seen from above with the title Ryuzo Shinomiya" loading="lazy"></div><div class="shot in"><img src="./assets/stills/selected/f01-camera.jpg" width="1600" height="681" alt="Hands adjusting an underwater camera housing" loading="lazy"></div><div class="shot in"><img src="./assets/stills/selected/f01-03.jpg" width="1600" height="681" alt="Divers beneath the water’s surface" loading="lazy"></div><div class="shot in"><img src="./assets/stills/selected/f01-06.jpg" width="1600" height="681" alt="A path to the sea between stretches of greenery" loading="lazy"></div></div>
+</main>
+<nav class="film-nav" aria-label="Film detail navigation"><a class="go film-nav-previous" href="index.html#films" rel="prev" lang="en"><span class="film-nav-arrow" aria-hidden="true">←</span><span class="film-nav-text"><span class="film-nav-title">Films</span></span></a><a class="go film-nav-next" href="film-02.html" rel="next" lang="en"><span class="film-nav-arrow" aria-hidden="true">→</span><span class="film-nav-text"><span class="hand m1">Film 02</span><span class="film-nav-title">The Signals of Color</span></span></a></nav><script src="./assets/common.js"></script>
+</body></html>
