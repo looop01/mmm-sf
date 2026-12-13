@@ -107,6 +107,7 @@ body.detail{padding-top:var(--header)}
 .page{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:start;padding:24px var(--pad) var(--section)}
 .side{position:sticky;top:96px}
 .page h1{font-size:34px;font-weight:300;line-height:1.3}
+.director-portrait{display:block;max-width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:55% center}
 .body p{font-size:16px;line-height:1.75;max-width:600px} .body p+p{margin-top:1.2em}   /* 本文：1行は 600px まで（英語で 約80字）。段落の間は 1.2 行 */
 /* 本文と表 */
 .side .lead{font-size:16px;line-height:1.75;max-width:480px;margin-top:20px} .side .lead+.lead{margin-top:1.2em}
