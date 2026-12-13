@@ -90,7 +90,25 @@
   .foot .home{width:220px;grid-column:1/3;grid-row:1;justify-self:center} .foot dl{grid-row:2} .foot dt{font-size:12px;margin-bottom:6px}
   .copy{bottom:22px;font-size:12px}
 }
-@media (prefers-reduced-motion:reduce), (max-height:570px), (max-width:600px) and (max-height:820px), (max-width:360px) and (max-height:900px) {
+/* スマートフォンは固定する距離と、文章を読み進める距離を分ける。
+   アドレスバーが伸縮しても、固定区間の長さは小ビューポート基準で一定。 */
+.compact .entry{--travel:130vh}
+.compact .closing{--travel:90vh}
+@supports (height:1svh){
+  .compact .entry{--travel:130svh}
+  .compact .closing{--travel:90svh}
+}
+.compact .entry,.compact .closing{height:calc(var(--stage) + var(--travel))}
+.compact .stage{height:var(--stage)}
+.compact .entry .logo{max-width:calc(100% - 40px)}
+.compact .closing .inner{
+  display:grid;grid-template-rows:1fr auto auto;
+  height:auto;min-height:var(--screen);padding:48px var(--pad) calc(22px + env(safe-area-inset-bottom,0px));
+}
+.compact .words,.compact .foot,.compact .copy{position:relative;inset:auto;transform:none}
+.compact .words{align-self:center}
+.compact .foot{margin:48px 0 24px}
+@media (prefers-reduced-motion:reduce) {
   .entry,.closing{height:auto}
   .stage{position:relative;height:auto;overflow:visible}
   .entry .stage{display:grid;gap:24px;padding:64px var(--pad) 48px}
@@ -115,7 +133,7 @@
 
 <section class="entry" id="entry"><div class="stage">
   <img class="logo" id="logo" src="../assets/logo/MMM_logo_tagline-below_dark.svg" alt="MMM — A Documentary Series. On the Road.">
-  <div class="frame" id="frame"><div class="media"><img src="../assets/img/img_01.jpg" alt=""><video src="../assets/hero_web.mp4" autoplay muted loop playsinline></video></div></div>
+  <div class="frame" id="frame"><div class="media"><img src="../assets/img/img_01.jpg" alt=""><video data-mobile="../assets/hero_mobile.mp4" data-desktop="../assets/hero_web.mp4" muted loop playsinline preload="none" aria-hidden="true"></video></div></div>
   <h1 class="st" id="st">レコメンドの圏外へ、<br>美しいものに会いにいく。</h1>
   <div class="lead" id="lead"><p>アルゴリズムの導きではなく、自分の感覚が向かう方へ。</p><p>まだ知らない地で、人の生き方や、そこに息づく美しさに出会う。</p><p>二度とないその瞬間を、映画というメディアに焼き付ける。</p><p class="brand-name" lang="en">MMM — Movie: Medium of Moments</p><p>それは、世界を見る目が少し変わる、ドキュメンタリーシリーズです。</p></div>
 </div></section>
@@ -144,10 +162,10 @@
   </main>
 
 <section class="closing" id="closing"><div class="stage"><div class="panel" id="panel">
-  <div class="media" id="closing-media"><img src="../assets/img/img_01.jpg" alt=""><video src="../assets/hero_web.mp4" autoplay muted loop playsinline></video></div>
+  <div class="media" id="closing-media"><img src="../assets/img/img_01.jpg" alt=""><video data-mobile="../assets/hero_mobile.mp4" data-desktop="../assets/hero_web.mp4" muted loop playsinline preload="none" aria-hidden="true"></video></div>
   <div class="inner" id="inner">
     <div class="words">
-      <div class="title hand"><span data-step="1" data-flat>Travel </span><span class="inline-video" data-step="0"><span class="media"><img src="../assets/img/img_01.jpg" alt=""><video src="../assets/hero_web.mp4" autoplay muted loop playsinline></video></span></span><br><span data-step="1" data-flat> with us.</span></div>
+      <div class="title hand"><span data-step="1" data-flat>Travel </span><span class="inline-video" data-step="0"><span class="media"><img src="../assets/img/img_01.jpg" alt=""><video data-mobile="../assets/hero_mobile.mp4" data-desktop="../assets/hero_web.mp4" muted loop playsinline preload="none" aria-hidden="true"></video></span></span><br><span data-step="1" data-flat> with us.</span></div>
       <p data-step="2">共同制作、上映、展示、活動への支援、人や土地の紹介など。MMMとのコラボレーションに関心のある方、ご連絡お待ちしております。</p>
       <a class="link" data-step="2" href="mailto:abe@fulvis.com" lang="en">Get in touch</a>   </div>
     <div class="foot" data-step="3">
@@ -178,15 +196,51 @@ if (q.has('hd')) document.querySelector('.fixed .r').style.transition = 'none';
 if (q.has('back')) { const h = document.querySelector('.home'); [...h.children].forEach(c => c.style.transition = 'none'); h.classList.add('on'); }
 if (q.has('flip')) document.querySelectorAll('.thumb').forEach(t => t.querySelectorAll('.flip')[+q.get('flip')]?.classList.add('on'));   // ?flip=0〜：切り替わる写真の n 枚目を出したままにする
 
-/* ── 映像：再生を始めたら、写真の上に見せる ── */
-document.querySelectorAll('video').forEach(v => {
-  if (reducedMotion.matches) { v.pause(); v.removeAttribute('autoplay'); }
-  v.addEventListener('playing', () => v.classList.add('on'));
+/* 動画は再生可能で画面内にあるときだけ開始。再生拒否時も下の写真で同じ枠を動かす。 */
+const films = [...document.querySelectorAll('.media video')];
+const smallVideo = matchMedia('(max-width:600px), (pointer:coarse) and (max-width:1100px)');
+const visible = new Set(), active = new Set();
+let closingProgress = 0;
+function syncVideos() {
+  for (const video of films) {
+    const exposed = video.closest('#closing-media') ? closingProgress < .6 :
+                    video.closest('.inline-video') ? closingProgress > .38 : true;
+    const play = exposed && visible.has(video) && !document.hidden && !reducedMotion.matches;
+    if (play === active.has(video)) continue;
+    if (!play) {
+      active.delete(video);
+      video.pause();
+      video.classList.remove('on');
+      continue;
+    }
+    active.add(video);
+    video.muted = video.playsInline = true;
+    // WebKitでもレイアウトが確定した後に選ぶ。回転時は読み直さず再生位置を保つ。
+    if (!video.hasAttribute('src')) video.src = smallVideo.matches ? video.dataset.mobile : video.dataset.desktop;
+    video.play().catch(() => { if (video.paused) video.classList.remove('on'); });
+  }
+}
+const visibility = new IntersectionObserver(entries => {
+  for (const item of entries) {
+    if (item.isIntersecting) visible.add(item.target);
+    else visible.delete(item.target);
+  }
+  syncVideos();
 });
+for (const video of films) {
+  video.addEventListener('playing', () => video.classList.toggle('on', active.has(video)));
+  video.addEventListener('error', () => video.classList.remove('on'));
+  visibility.observe(video);
+}
+document.addEventListener('visibilitychange', syncVideos);
+
+const compactScreen = matchMedia('(max-width:600px), (max-height:570px), (pointer:coarse) and (max-width:1100px)');
+const entry = $('entry'), closing = $('closing');
+const entryStage = entry.querySelector('.stage'), closingStage = closing.querySelector('.stage');
+const contactTop = () => closing.offsetTop + closing.offsetHeight - closingStage.offsetHeight;
 
 /* ── このページの中の行き先（#films・#closing・#top）：メニューを閉じて、その場所へ移動する。
       #top はページの最上部へ戻る ── */
-const staticLayout = matchMedia('(prefers-reduced-motion:reduce), (max-height:570px), (max-width:600px) and (max-height:820px), (max-width:360px) and (max-height:900px)');
 document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault(); setMenu(false, false);
@@ -204,7 +258,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click
   const focusTarget = id === 'closing' ? t.querySelector('.words .link') : t;
   focusTarget.tabIndex = focusTarget.matches('a') ? 0 : -1;
   focusTarget.focus({preventScroll:true});
-  scrollTo({top: id === 'closing' && !staticLayout.matches ? document.documentElement.scrollHeight : t.getBoundingClientRect().top + scrollY - 24, behavior: reducedMotion.matches ? 'auto' : 'smooth'});
+  scrollTo({top: id === 'closing' && !reducedMotion.matches ? contactTop() : t.getBoundingClientRect().top + scrollY - 24, behavior: reducedMotion.matches ? 'auto' : 'smooth'});
 }));
 
 /* ── Films の写真：乗せている間、場面の写真を 0.45 秒ごとに切り替える（最後に元の写真に戻って、繰り返す）。離すと元の写真に戻る ── */
@@ -217,68 +271,148 @@ if (matchMedia('(hover:hover)').matches && !matchMedia('(prefers-reduced-motion:
   thumb.addEventListener('mouseleave', () => { clearInterval(timer); k = -1; show(-1); });
 });
 
-/* ── スクロールに合わせて描く ── */
-function draw() {
-  if (staticLayout.matches) { $('fixed').classList.add('show'); return; }
-  const W = innerWidth, H = innerHeight, MOB = W <= 600, EDGE = MOB ? 20 : 32;
-  const PAD = Math.max(EDGE, (W - 1920) / 2 + EDGE);   // 左右の余白：幅 1920px より広い画面では、余白が増えて中央に置かれる（common.css の --pad と同じ）
-
-  /* 入口：区間の最初の 8 割で映像が縮み、残りの 2 割は縮みきった形で止まる */
-  const entry = $('entry');
-  const rawP = forcedP != null ? forcedP : clamp(scrollY / ((entry.offsetHeight - H) * .8));
-  const p = ease(rawP);
-  // ロゴ＋タグライン：上端は画面の高さの 11%（スマートフォン 12%）。その下に、高さの 6.5%（6%）を空けて映像の枠
-  const logoW = MOB ? 260 : 420, logoH = logoW * 248.66 / 952.91;
-  const logoTop = MOB ? Math.max(88, H * .12) : Math.max(72, H * .11);
+/* 書体・画面寸法の変更時だけ文字組みを計測。スクロール中は位置と透明度を更新する。 */
+const st = $('st'), lead = $('lead'), inner = $('inner');
+const closingSteps = [...closing.querySelectorAll('[data-step]')];
+let layout;
+// 回転で本文が組み直されても、見ていた演出の途中や、固定解除後の読書位置を保つ。
+function restoreStage(old, next) {
+  if (!old?.compact || !next.compact || old.y == null ||
+      (old.W === next.W && old.entryTravel === next.entryTravel)) return;
+  const atEnd = old.y >= old.closingTop;
+  const offset = atEnd ? old.y - old.closingTop : old.y;
+  const travel = atEnd ? 'closingTravel' : 'entryTravel';
+  const overflow = atEnd ? 'closingRest' : 'entryRest';
+  if (offset < 0 || offset > old[travel] + old[overflow] + 1 || !old[travel]) return;
+  const progress = clamp(offset / old[travel]);
+  const read = clamp((offset - old[travel]) / Math.max(1, old[overflow]));
+  const start = atEnd ? closing.offsetTop : 0;
+  scrollTo(0, start + progress * next[travel] + read * next[overflow]);
+}
+function measure() {
+  const compact = compactScreen.matches && !reducedMotion.matches;
+  document.documentElement.classList.toggle('compact', compact);
+  if (reducedMotion.matches) {
+    for (const el of [$('logo'), $('frame'), st, lead, $('panel'), inner, $('closing-media'), ...closingSteps]) {
+      el.removeAttribute('style');
+    }
+    $('fixed').classList.add('show');
+    layout = null;
+    syncVideos();
+    return;
+  }
+  const W = innerWidth, MOB = W <= 600, EDGE = MOB ? 20 : 32;
+  const viewport = window.visualViewport;
+  const H = compact && viewport?.scale === 1 ? Math.round(viewport.height) : innerHeight;
+  const PAD = Math.max(EDGE, (W - 1920) / 2 + EDGE);
+  const logoW = Math.min(W - 40, MOB ? 260 : 420);
+  const logoH = logoW * 248.66 / 952.91;
+  const logoTop = Math.max(compact && H < 510 ? 24 : MOB ? 88 : 72, H * (MOB ? .12 : .11));
   const top = logoTop + logoH + H * (MOB ? .06 : .065);
   $('logo').style.top = logoTop + 'px';
-  // 映像の枠：最初は、左右の余白を除いた幅 × 画面の下端まで
-  const from = {l: PAD, t: top, w: W - PAD * 2, h: H - top - EDGE};
-  // 縮んだ形：PC は幅も高さも 60%（中央）。スマートフォンは幅そのまま、高さが映像と同じ横長になる
-  const to = MOB ? {l: PAD, t: top, w: from.w, h: from.w * VIDEO_RATIO}
-                 : {l: (W - from.w * .6) / 2, t: top, w: from.w * .6, h: from.h * .6};
-  // ステートメントと説明の置き方：PC は2列（枠の左端にステートメント、枠の中央の 16px 右から説明）。
-  // 左右に並ばない幅（間が 24px より狭くなるとき）とスマートフォンは1列（ステートメントの下に説明）
-  const st = $('st'), lead = $('lead');
+  const from = {l: PAD, t: top, w: W - PAD * 2, h: Math.max(96, H - top - EDGE)};
+  const single = MOB || (compact && W < 760);
+  const to = single ? {l: PAD, t: top, w: from.w, h: from.w * VIDEO_RATIO}
+                    : {l: (W - from.w * .6) / 2, t: top, w: from.w * .6, h: from.h * .6};
   st.style.maxWidth = to.w + 'px';
+  st.style.left = to.l + 'px';
   const rightColumn = Math.max(to.w / 2 + 16, st.offsetWidth + 24);
-  const oneCol = MOB || to.w - rightColumn < 300;
+  const oneCol = single || to.w - rightColumn < 300;
   lead.style.width = (oneCol ? to.w : to.w - rightColumn) + 'px';
-  const leadDown = !oneCol ? 0 : st.offsetHeight + (MOB ? 28 : 20);   // 1列のとき、説明をステートメントの上端からどれだけ下げるか（スマートフォンは、2行分の 84px ＋ 28px）
-  // 文章の下に、画面の高さの 7% の余白が残るように、枠の高さを、文章の分だけ低くする（最低 120px）。スマートフォンは、下の余白 20px
+  lead.style.left = to.l + (oneCol ? 0 : rightColumn) + 'px';
+  const leadDown = oneCol ? st.offsetHeight + (MOB ? 28 : 20) : 0;
   const textH = oneCol ? leadDown + lead.offsetHeight : Math.max(st.offsetHeight, lead.offsetHeight);
-  to.h = Math.max(120, Math.min(to.h, H - top - 40 - textH - (MOB ? EDGE : Math.max(EDGE, H * .07))));
-  box($('frame'), {l: lerp(from.l, to.l, p), t: top, w: lerp(from.w, to.w, p), h: lerp(from.h, to.h, p)});
-  // 縮んだ枠の 40px 下に、進み具合 0.7〜1 で、下から上がりながら現れる
+  const bottom = MOB ? EDGE : Math.max(EDGE, H * .07);
+  to.h = Math.max(120, Math.min(to.h, H - top - 40 - textH - bottom));
+  let closingH = H;
+  if (compact) {
+    to.h = Math.min(to.h, from.h * .65);
+    const textEnd = top + to.h + 40 + textH + bottom;
+    entry.style.setProperty('--stage', Math.ceil(Math.max(H, textEnd)) + 'px');
+    closing.style.setProperty('--screen', H + 'px');
+    closingH = Math.max(H, inner.offsetHeight);
+    closing.style.setProperty('--stage', closingH + 'px');
+  }
+  const entryTravel = entry.offsetHeight - entryStage.offsetHeight;
+  const closingTravel = closing.offsetHeight - closingStage.offsetHeight;
+  const width = (W - PAD * 2) * (MOB ? .8 : .6);
+  const w0 = compact ? Math.min(width, H * .7 / VIDEO_RATIO) : width;
+  const old = layout;
+  layout = {W, H, MOB, from, to, leadDown, entryTravel, closingTravel, closingH, w0, compact,
+    entryRest: Math.max(0, entryStage.offsetHeight - H), closingRest: closingH - H};
+  restoreStage(old, layout);
+  draw();
+}
+function draw() {
+  if (!layout) return;
+  const {W, H, MOB, from, to, leadDown, entryTravel, closingTravel, closingH, w0} = layout;
+  const closingTop = closing.offsetTop;
+  if (W === innerWidth) {
+    layout.y = scrollY;
+    layout.closingTop = closingTop;
+  }
+  const rawP = forcedP ?? clamp(scrollY / Math.max(1, entryTravel * .8));
+  const p = ease(rawP);
+  box($('frame'), {l: lerp(from.l, to.l, p), t: from.t, w: lerp(from.w, to.w, p), h: lerp(from.h, to.h, p)});
   const show = span(rawP, .7, 1), y = to.t + to.h + 40 + lerp(MOB ? 20 : 24, 0, show);
   st.style.opacity = lead.style.opacity = show;
-  st.style.left = to.l + 'px'; st.style.top = y + 'px';
-  lead.style.left = to.l + (oneCol ? 0 : rightColumn) + 'px'; lead.style.top = y + leadDown + 'px';
+  st.style.top = y + 'px';
+  lead.style.top = y + leadDown + 'px';
 
-  /* 締めくくり：映像の枠（映像と同じ縦横比、画面の中央）が画面いっぱいに広がりながら、墨に沈む */
-  const closing = $('closing');
-  const r = forcedFP != null ? forcedFP : clamp((scrollY - closing.offsetTop) / ((closing.offsetHeight - H) * .8));
-  const e = ease(r), w0 = (W - PAD * 2) * (MOB ? .8 : .6), h0 = w0 * VIDEO_RATIO;
-  const b = {l: lerp((W - w0) / 2, 0, e), t: lerp((H - h0) / 2, 0, e), w: lerp(w0, W, e), h: lerp(h0, H, e)};
-  box($('panel'), b); $('panel').style.borderRadius = lerp(12, 0, e) + 'px';
-  Object.assign($('inner').style, {left: -b.l + 'px', top: -b.t + 'px'});
-  $('closing-media').style.opacity = 1 - span(r, .15, .6);                          // 映像は進み具合 0.15〜0.6 で墨に沈む
-  // 現れる順：0 言葉の中の小さな映像（大きな映像が沈むのと入れ替わりに、先に出る）→ 1 題字の文字 → 2 説明とリンク → 3 ロゴ・Menu・Reach out・©
-  const steps = {0: span(r, .38, .58), 1: span(r, .56, .76), 2: span(r, .68, .88), 3: span(r, .82, 1)};
-  closing.querySelectorAll('[data-step]').forEach(el => {
+  const r = forcedFP ?? clamp((scrollY - closingTop) / Math.max(1, closingTravel * .8));
+  const e = ease(r), h0 = w0 * VIDEO_RATIO;
+  const b = {l: lerp((W - w0) / 2, 0, e), t: lerp((H - h0) / 2, 0, e), w: lerp(w0, W, e), h: lerp(h0, closingH, e)};
+  box($('panel'), b);
+  $('panel').style.borderRadius = lerp(12, 0, e) + 'px';
+  Object.assign(inner.style, {left: -b.l + 'px', top: -b.t + 'px'});
+  $('closing-media').style.opacity = 1 - span(r, .15, .6);
+  if (r !== closingProgress) {
+    closingProgress = r;
+    syncVideos();
+  }
+  // 小さな映像 → 題字 → 説明とリンク → ロゴ・Menu・Links・©
+  const steps = [span(r, .38, .58), span(r, .56, .76), span(r, .68, .88), span(r, .82, 1)];
+  for (const el of closingSteps) {
     const k = steps[el.dataset.step];
     el.style.opacity = k * (el.dataset.max || 1);
-    if (el.dataset.step !== '3' && !('flat' in el.dataset)) el.style.transform = `translateY(${lerp(16, 0, k)}px)`;   // 小さな映像・説明・リンクは、下から上がりながら（題字の文字はその場で現れる）
-  });
-
-  /* Menu のボタン：映像が縮んだあと（進み具合 0.85 から）に出す。墨の締めくくりでは隠す */
-  const onClosing = closing.offsetHeight > 0 && scrollY > closing.offsetTop - 80;
+    if (el.dataset.step !== '3' && !('flat' in el.dataset)) el.style.transform = 'translateY(' + lerp(16, 0, k) + 'px)';
+  }
+  const onClosing = closingTravel > 0 && scrollY > closingTop - 80;
   $('fixed').classList.toggle('show', q.has('hd') || q.has('menu') || (rawP > .85 && !onClosing));
 }
-addEventListener('scroll', draw, {passive: true}); addEventListener('resize', draw); draw();
-if (document.fonts) document.fonts.ready.then(draw);   // 書体が読み込まれると文字の幅が変わるので、もう一度描く（入口の1列・2列の判定のため）
+let pending = false, resize = false;
+function schedule(remeasure = false) {
+  resize ||= remeasure;
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    if (resize) measure(); else draw();
+    resize = false;
+  });
+}
+const resized = () => schedule(true);
+addEventListener('scroll', () => schedule(), {passive:true});
+addEventListener('resize', resized);
+addEventListener('orientationchange', resized);
+window.visualViewport?.addEventListener('resize', resized);
+reducedMotion.addEventListener('change', resized);
+compactScreen.addEventListener('change', resized);
+const contentSize = new ResizeObserver(resized);
+for (const el of [st, lead, inner, $('main')]) contentSize.observe(el);
+measure();
+document.fonts.ready.then(resized);
 
-/* ほかのページの Contact（…#closing）から来たとき：締めくくりの始まり（映像の枠）ではなく、墨に定着した最後の画面を出す */
-const toContact = () => { if (location.hash === '#closing' && !staticLayout.matches) { scrollTo(0, document.documentElement.scrollHeight); draw(); } };
-addEventListener('load', toContact); addEventListener('hashchange', toContact); toContact();
+// Contact 直リンクは文章の先頭から読める位置に合わせる。
+function toContact() {
+  if (location.hash !== '#closing' || reducedMotion.matches) return;
+  measure();
+  scrollTo(0, contactTop());
+  draw();
+}
+// Safari の初期フラグメント移動が終わってから位置を確定する。
+const alignContact = () => requestAnimationFrame(toContact);
+addEventListener('load', alignContact);
+addEventListener('hashchange', alignContact);
+toContact();
 </script></body></html>
