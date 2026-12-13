@@ -46,6 +46,10 @@
 .two h2{font-size:34px;font-weight:300;line-height:1.3}
 .two p{font-size:16px;line-height:1.75;max-width:600px} .two p+p{margin-top:1.2em}
 .two .note{font-size:13px;color:var(--mute);margin-top:10px;line-height:1.8}
+.director-summary{min-width:0;display:grid;grid-template-areas:"identity" "selections" "portrait";align-content:start}
+.director-summary .director-identity{grid-area:identity}
+.director-summary .director-selections{grid-area:selections;margin-top:0}
+.director-summary .director-portrait{grid-area:portrait;width:152px;margin-top:22px}
 
 /* ───────── 5 締めくくり（枠の位置と、中身の現れ方はスクリプトが決める） ───────── */
 .closing{height:190vh;position:relative}
@@ -84,6 +88,9 @@
   .grid.brand .play{width:32px;height:32px;right:8px;bottom:8px} .grid.brand .play::after{transform:scale(.8)}
   .grid.brand .sep{display:none} .grid.brand .nw{display:block}   /* クライアントと役割は2行に分ける */
   .two{grid-template-columns:1fr;gap:20px;padding-bottom:88px} .two h2{font-size:28px}
+  .director-summary{grid-template-areas:"identity" "portrait" "selections"}
+  .director-summary .director-portrait{width:176px;margin-top:16px}
+  .director-summary .director-selections{margin-top:16px}
   .words{top:38%} .words .title{font-size:clamp(42px,14vw,54px);line-height:1.2;white-space:normal} .words .title br{display:inline}
   .words p{font-size:16px;margin:28px 0 22px} .words .link{font-size:16px}
   .foot{bottom:60px;grid-template-columns:1fr 1fr;column-gap:0;row-gap:30px;font-size:14px;line-height:1.75}
@@ -148,7 +155,11 @@
 
   <div class="lab" id="director"><span>Director</span><span></span></div>
   <section class="two">
-    <div><h2>Daisuke Abe</h2><div class="note" lang="en">Director / Cinematographer　FULVIS K.K. — Tokyo<br>International Ocean Film Festival 2026 · Cinequest Film Festival 2022 · VENEZIA SHORTS ITALY 2021</div></div>
+    <div class="director-summary">
+      <div class="director-identity"><h2>Daisuke Abe</h2><div class="note">Director / Cinematographer　FULVIS K.K. — Tokyo</div></div>
+      <img class="director-portrait" loading="lazy" src="../assets/img/director-portrait.webp" alt="帽子をかぶった監督・阿部大輔の横顔を写したモノクロのポートレート" width="720" height="480" decoding="async">
+      <div class="note director-selections">International Ocean Film Festival 2026 · Cinequest Film Festival 2022 · VENEZIA SHORTS ITALY 2021</div>
+    </div>
     <div><p>私は東京を拠点に活動する映像ディレクター／シネマトグラファーです。アートとフィクション、ドキュメンタリーの境界を横断し、作品を作り続けています。</p><p>私にとって映像制作は、単なる記録ではなく、対象を「生まれ変わらせる」行為です。</p><p>光や色、時間の流れを通して、人やものはそれまでとは違う姿で立ち現れる。</p><p>映像には、見過ごされていた美しさを浮かび上がらせ、私たちの現実の見方を深める力があると信じています。</p><a class="btn go" href="director.html">Read more →</a></div>   </section>
 
   <div class="lab"><span>Selected Brand Films</span><span>Commissioned work</span></div>
